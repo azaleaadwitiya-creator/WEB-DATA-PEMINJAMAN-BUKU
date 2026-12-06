@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistem Pengolahan Data Peminjaman dan Denda Perpustakaan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
+  <!-- Header Utama -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <div class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full mb-1">
+          <span>Perpustakaan Digital</span>
+        </div>
+        <h1 class="text-lg sm:text-2xl font-bold text-slate-900 leading-snug">
+          Sistem Pengolahan Data Peminjaman dan Denda Perpustakaan
+        </h1>
+      </div>
+      <div class="flex items-center gap-2 sm:gap-3 self-start sm:self-auto">
+        <span id="badgeKapasitas" class="text-xs sm:text-sm font-medium bg-slate-100 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-xl">
+          Data: 0 / 100 Anggota
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Kontainer Utama -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Kotak Notifikasi / Pesan Status (Pengganti alert/cout) -->
+    <div id="pesanNotifikasi" class="hidden rounded-2xl border px-4 py-3 text-sm font-medium transition-all" role="alert">
+      <div class="flex items-start justify-between gap-3">
+        <p id="teksNotifikasi"></p>
+        <button
+          type="button"
+          onclick="tutupNotifikasi()"
+          class="text-xs opacity-70 hover:opacity-100 font-semibold px-2 py-0.5 rounded-lg"
+          aria-label="Tutup pesan"
+        >
+          Tutup
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigasi Menu Utama (Mereplikasi 5 Fitur Pengolahan Data dari Kode C++) -->
+    <nav aria-label="Menu Utama" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-2">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+        <button
+          type="button"
+          id="tab-input"
+          onclick="pindahMenu('input')"
+          class="menu-btn p-3 rounded-xl text-xs sm:text-sm font-semibold text-left transition flex flex-col justify-between gap-1 bg-indigo-600 text-white shadow-sm"
+        >
+          <span class="text-[11px] opacity-80">Menu 1</span>
+          <span>Input Data Peminjam</span>
+        </button>
+
+        <button
+          type="button"
+          id="tab-daftar"
+          onclick="pindahMenu('daftar')"
+          class="menu-btn p-3 rounded-xl text-xs sm:text-sm font-semibold text-left transition flex flex-col justify-between gap-1 bg-slate-50 text-slate-700 hover:bg-slate-100"
+        >
+          <span class="text-[11px] text-slate-500">Menu 2</span>
+          <span>Data &amp; Status Denda</span>
+        </button>
+
+        <button
+          type="button"
+          id="tab-sorting"
+          onclick="pindahMenu('sorting')"
+          class="menu-btn p-3 rounded-xl text-xs sm:text-sm font-semibold text-left transition flex flex-col justify-between gap-1 bg-slate-50 text-slate-700 hover:bg-slate-100"
+        >
+          <span class="text-[11px] text-slate-500">Menu 3</span>
+          <span>Urutkan Keterlambatan</span>
+        </button>
+
+        <button
+          type="button"
+          id="tab-searching"
+          onclick="pindahMenu('searching')"
+          class="menu-btn p-3 rounded-xl text-xs sm:text-sm font-semibold text-left transition flex flex-col justify-between gap-1 bg-slate-50 text-slate-700 hover:bg-slate-100"
+        >
+          <span class="text-[11px] text-slate-500">Menu 4</span>
+          <span>Cari Data Peminjam</span>
+        </button>
+
+        <button
+          type="button"
+          id="tab-statistik"
+          onclick="pindahMenu('statistik')"
+          class="menu-btn col-span-2 sm:col-span-1 p-3 rounded-xl text-xs sm:text-sm font-semibold text-left transition flex flex-col justify-between gap-1 bg-slate-50 text-slate-700 hover:bg-slate-100"
+        >
+          <span class="text-[11px] text-slate-500">Menu 5</span>
+          <span>Analisis Statistik</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- 1. PANEL INPUT DATA PEMINJAM                              -->
+    <!-- ========================================================= -->
+    <section id="panel-input" class="panel-menu bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900">1. Input Data Peminjam</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Tambahkan data anggota peminjam (mendukung nama dengan spasi, lama keterlambatan &ge; 0 hari, maksimal 100 anggota).
+          </p>
+        </div>
+        <div class="text-xs font-medium text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-xl self-start sm:self-auto">
+          Tarif: Rp 2.000 / hari terlambat
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Form Tambah 1 Data / Batch -->
+        <form id="formTambahPeminjam" onsubmit="handleTambahPeminjam(event)" class="lg:col-span-2 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="inputNama" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                Nama Peminjam
+              </label>
+              <input
+                type="text"
+                id="inputNama"
+                required
+                placeholder="Contoh: Budi Santoso"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+              />
+            </div>
+
+            <div>
+              <label for="inputHari" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                Lama Keterlambatan (hari)
+              </label>
+              <input
+                type="number"
+                id="inputHari"
+                min="0"
+                step="1"
+                required
+                placeholder="Contoh: 4"
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+              />
+              <p class="text-xs text-slate-500 mt-1">Masukkan angka 0 jika tepat waktu atau angka bulat &ge; 0.</p>
+            </div>
+          </div>
+
+          <!-- Pratinjau otomatis denda & sanksi sebelum disimpan -->
+          <div id="pratinjauAturan" class="rounded-2xl bg-slate-50 border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Pratinjau Perhitungan</span>
+              <p id="teksPratinjauDenda" class="text-base font-bold text-slate-900 mt-0.5">Total Denda: Rp 0</p>
+              <p id="teksPratinjauSanksi" class="text-xs sm:text-sm text-slate-600 mt-0.5">Sanksi: Tepat Waktu (Tidak Ada Sanksi)</p>
+            </div>
+            <button
+              type="submit"
+              class="w-full sm:w-auto px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-sm font-semibold shadow-sm transition cursor-pointer"
+            >
+              Simpan Data Peminjam
+            </button>
+          </div>
+        </form>
+
+        <!-- Panduan Ketentuan Denda & Sanksi -->
+        <aside class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+          <h3 class="text-sm font-bold text-slate-900">Ketentuan Denda &amp; Sanksi</h3>
+          <ul class="space-y-2 text-xs sm:text-sm text-slate-700">
+            <li class="p-2.5 rounded-xl bg-white border border-slate-200/80">
+              <span class="font-semibold text-emerald-700 block">0 hari</span>
+              <span>Denda: Rp 0 &bull; Tepat Waktu (Tidak Ada Sanksi)</span>
+            </li>
+            <li class="p-2.5 rounded-xl bg-white border border-slate-200/80">
+              <span class="font-semibold text-amber-700 block">1 &ndash; 3 hari</span>
+              <span>Denda: hari &times; Rp 2.000 &bull; Ringan (Teguran Lisan)</span>
+            </li>
+            <li class="p-2.5 rounded-xl bg-white border border-slate-200/80">
+              <span class="font-semibold text-orange-700 block">4 &ndash; 7 hari</span>
+              <span>Denda: hari &times; Rp 2.000 &bull; Sedang (Skorsing Pinjam 1 Minggu)</span>
+            </li>
+            <li class="p-2.5 rounded-xl bg-white border border-slate-200/80">
+              <span class="font-semibold text-rose-700 block">&gt; 7 hari</span>
+              <span>Denda: hari &times; Rp 2.000 &bull; Berat (Blokir Kartu Anggota)</span>
+            </li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 2. PANEL TAMPILKAN DATA DAN STATUS DENDA                  -->
+    <!-- ========================================================= -->
+    <section id="panel-daftar" class="panel-menu hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900">2. Tampilkan Data dan Status Denda</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Daftar seluruh anggota peminjam beserta lama keterlambatan, total denda (Rupiah), dan kategori sanksi.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onclick="pindahMenu('input')"
+            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition cursor-pointer"
+          >
+            + Tambah Data
+          </button>
+          <button
+            type="button"
+            id="btnHapusSemua"
+            onclick="hapusSemuaData()"
+            class="hidden px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-semibold transition cursor-pointer"
+          >
+            Hapus Semua
+          </button>
+        </div>
+      </div>
+
+      <div id="kontenDaftarData"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 3. PANEL URUTKAN DATA KETERLAMBATAN (SORTING)              -->
+    <!-- ========================================================= -->
+    <section id="panel-sorting" class="panel-menu hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900">3. Urutkan Data Keterlambatan (Sorting)</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Mengurutkan data peminjam dari keterlambatan <strong>terlama ke tersingkat</strong> (<em>descending</em>).
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick="urutkanDataDescending()"
+          class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer self-start sm:self-auto"
+        >
+          Urutkan (Terlama &rarr; Tersingkat)
+        </button>
+      </div>
+
+      <div id="kontenSortingData"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 4. PANEL CARI DATA PEMINJAM (SEARCHING)                    -->
+    <!-- ========================================================= -->
+    <section id="panel-searching" class="panel-menu hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="pb-4 mb-5 border-b border-slate-100">
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900">4. Cari Data Peminjam (Searching)</h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+          Cari data anggota berdasarkan nama peminjam untuk melihat detail keterlambatan, denda, dan sanksinya.
+        </p>
+      </div>
+
+      <form onsubmit="handleCariPeminjam(event)" class="flex flex-col sm:flex-row gap-3 mb-6">
+        <div class="flex-1">
+          <label for="inputCariNama" class="sr-only">Nama Peminjam yang Dicari</label>
+          <input
+            type="text"
+            id="inputCariNama"
+            required
+            placeholder="Ketik nama peminjam yang dicari..."
+            class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+          />
+        </div>
+        <button
+          type="submit"
+          class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer"
+        >
+          Cari Peminjam
+        </button>
+        <button
+          type="button"
+          onclick="resetPencarian()"
+          class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition cursor-pointer"
+        >
+          Reset
+        </button>
+      </form>
+
+      <div id="kontenHasilCari"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 5. PANEL ANALISIS STATISTIK PEMINJAMAN                      -->
+    <!-- ========================================================= -->
+    <section id="panel-statistik" class="panel-menu hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-900">5. Analisis Statistik Peminjaman</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Ringkasan rata-rata hari terlambat, rentang keterlambatan terlama &amp; tersingkat, serta total keseluruhan denda.
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick="renderStatistik()"
+          class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition cursor-pointer self-start sm:self-auto"
+        >
+          Segarkan Statistik
+        </button>
+      </div>
+
+      <div id="kontenStatistik"></div>
+    </section>
+  </main>
+
+  <footer class="max-w-6xl mx-auto px-4 sm:px-6 py-6 text-center text-xs text-slate-500">
+    Sistem Pengolahan Data Peminjaman dan Denda Perpustakaan &bull; Kapasitas Maksimal 100 Anggota
+  </footer>
+
+  <script>
+    // =========================================================================
+    // KONSTANTA & STATE APLIKASI (Mereplikasi variabel utama pada kode C++)
+    // =========================================================================
+    const MAX_ANGGOTA = 100;
+    const TARIF_DENDA_PER_HARI = 2000;
+
+    /**
+     * Struktur tiap data anggota:
+     * {
+     *   id: string,
+     *   nama: string,
+     *   lamaTerlambat: number,
+     *   totalDenda: number,
+     *   kategoriSanksi: string
+     * }
+     */
+    let dataAnggota = [];
+    let menuAktif = 'input';
+    let kataKunciCariTerakhir = '';
+
+    // =========================================================================
+    // FUNGSI PERHITUNGAN DENDA & SANKSI (Sesuai logika if-else pada C++)
+    // =========================================================================
+
+    /**
+     * Menghitung total denda berdasarkan lama keterlambatan (hari).
+     * Aturan: 0 hari -> 0, selain itu -> hari * 2000.
+     * @param {number} hari
+     * @returns {number}
+     */
+    function hitungTotalDenda(hari) {
+      if (hari <= 0) {
+        return 0;
+      }
+      return hari * TARIF_DENDA_PER_HARI;
+    }
+
+    /**
+     * Menentukan kategori keterlambatan dan status sanksi sesuai aturan C++.
+     * - 0 hari       : 'Tepat Waktu (Tidak Ada Sanksi)'
+     * - 1 - 3 hari   : 'Ringan (Teguran Lisan)'
+     * - 4 - 7 hari   : 'Sedang (Skorsing Pinjam 1 Minggu)'
+     * - > 7 hari     : 'Berat (Blokir Kartu Anggota)'
+     * @param {number} hari
+     * @returns {string}
+     */
+    function tentukanKategoriSanksi(hari) {
+      if (hari <= 0) {
+        return 'Tepat Waktu (Tidak Ada Sanksi)';
+      } else if (hari <= 3) {
+        return 'Ringan (Teguran Lisan)';
+      } else if (hari <= 7) {
+        return 'Sedang (Skorsing Pinjam 1 Minggu)';
+      } else {
+        return 'Berat (Blokir Kartu Anggota)';
+      }
+    }
+
+    /**
+     * Memformat angka menjadi format Rupiah Indonesia (contoh: Rp 8.000).
+     * @param {number} angka
+     * @returns {string}
+     */
+    function formatRupiah(angka) {
+      const nilaiAman = Number.isFinite(angka) ? Math.round(angka) : 0;
+      return 'Rp ' + nilaiAman.toLocaleString('id-ID');
+    }
+
+    /**
+     * Mengembalikan kelas badge warna sesuai kategori sanksi agar mudah dibaca.
+     * @param {string} sanksi
+     * @returns {string}
+     */
+    function kelasBadgeSanksi(sanksi) {
+      if (sanksi.startsWith('Tepat Waktu')) {
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      }
+      if (sanksi.startsWith('Ringan')) {
+        return 'bg-amber-50 text-amber-800 border-amber-200';
+      }
+      if (sanksi.startsWith('Sedang')) {
+        return 'bg-orange-50 text-orange-800 border-orange-200';
+      }
+      return 'bg-rose-50 text-rose-700 border-rose-200';
+    }
+
+    /**
+     * Menghindari injeksi HTML saat merender nama atau teks dinamis.
+     * @param {string} teks
+     * @returns {string}
+     */
+    function escapeHTML(teks) {
+      return String(teks)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // NOTIFIKASI & NAVIGASI MENU
+    // =========================================================================
+
+    /**
+     * Menampilkan pesan notifikasi di bagian atas halaman.
+     * @param {string} pesan
+     * @param {'info'|'sukses'|'peringatan'|'error'} tipe
+     */
+    function tampilkanNotifikasi(pesan, tipe = 'info') {
+      const kotak = document.getElementById('pesanNotifikasi');
+      const teks = document.getElementById('teksNotifikasi');
+
+      const gaya = {
+        info: 'bg-sky-50 border-sky-200 text-sky-900',
+        sukses: 'bg-emerald-50 border-emerald-200 text-emerald-900',
+        peringatan: 'bg-amber-50 border-amber-200 text-amber-900',
+        error: 'bg-rose-50 border-rose-200 text-rose-900'
+      };
+
+      kotak.className = `rounded-2xl border px-4 py-3 text-sm font-medium transition-all ${gaya[tipe] || gaya.info}`;
+      teks.textContent = pesan;
+      kotak.classList.remove('hidden');
+    }
+
+    function tutupNotifikasi() {
+      document.getElementById('pesanNotifikasi').classList.add('hidden');
+    }
+
+    /**
+     * Berpindah antar 5 fitur utama aplikasi dan merender ulang panel terkait.
+     * @param {'input'|'daftar'|'sorting'|'searching'|'statistik'} namaMenu
+     */
+    function pindahMenu(namaMenu) {
+      menuAktif = namaMenu;
+
+      // Update tampilan tombol navigasi
+      const semuaTombol = document.querySelectorAll('.menu-btn');
+      semuaTombol.forEach((btn) => {
+        btn.className = btn.className
+          .replace('bg-indigo-600 text-white shadow-sm', '')
+          .replace('bg-slate-50 text-slate-700 hover:bg-slate-100', '');
+
+        // Bersihkan label kecil di dalam tombol
+        const subLabel = btn.querySelector('span:first-child');
+        if (subLabel) {
+          subLabel.className = 'text-[11px] text-slate-500';
+        }
+        btn.classList.add('bg-slate-50', 'text-slate-700', 'hover:bg-slate-100');
+      });
+
+      const tombolAktif = document.getElementById(`tab-${namaMenu}`);
+      if (tombolAktif) {
+        tombolAktif.classList.remove('bg-slate-50', 'text-slate-700', 'hover:bg-slate-100');
+        tombolAktif.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+        const subLabelAktif = tombolAktif.querySelector('span:first-child');
+        if (subLabelAktif) {
+          subLabelAktif.className = 'text-[11px] text-indigo-100';
+        }
+      }
+
+      // Tampilkan panel yang dipilih dan sembunyikan yang lain
+      document.querySelectorAll('.panel-menu').forEach((panel) => {
+        panel.classList.add('hidden');
+      });
+      const panelTarget = document.getElementById(`panel-${namaMenu}`);
+      if (panelTarget) {
+        panelTarget.classList.remove('hidden');
+      }
+
+      // Perbarui isi panel sesuai menu aktif
+      if (namaMenu === 'daftar') {
+        renderDaftarData();
+      } else if (namaMenu === 'sorting') {
+        renderSortingData(false);
+      } else if (namaMenu === 'searching') {
+        renderHasilCari(kataKunciCariTerakhir);
+      } else if (namaMenu === 'statistik') {
+        renderStatistik();
+      }
+    }
+
+    function perbaruiBadgeKapasitas() {
+      const badge = document.getElementById('badgeKapasitas');
+      badge.textContent = `Data: ${dataAnggota.length} / ${MAX_ANGGOTA} Anggota`;
+    }
+
+    // =========================================================================
+    // 1. LOGIKA INPUT DATA PEMINJAM
+    // =========================================================================
+
+    function perbaruiPratinjauInput() {
+      const inputHari = document.getElementById('inputHari');
+      const nilaiMentah = inputHari.value;
+      const hari = nilaiMentah === '' ? 0 : parseInt(nilaiMentah, 10);
+
+      if (!Number.isInteger(hari) || hari < 0) {
+        document.getElementById('teksPratinjauDenda').textContent = 'Total Denda: -';
+        document.getElementById('teksPratinjauSanksi').textContent = 'Lama keterlambatan tidak boleh kurang dari 0!';
+        return;
+      }
+
+      const denda = hitungTotalDenda(hari);
+      const sanksi = tentukanKategoriSanksi(hari);
+
+      document.getElementById('teksPratinjauDenda').textContent = `Total Denda: ${formatRupiah(denda)}`;
+      document.getElementById('teksPratinjauSanksi').textContent = `Kategori Sanksi: ${sanksi}`;
+    }
+
+    function handleTambahPeminjam(event) {
+      event.preventDefault();
+
+      try {
+        // Cek batas kapasitas maksimal 100 anggota seperti MAX_ANGGOTA pada C++
+        if (dataAnggota.length >= MAX_ANGGOTA) {
+          tampilkanNotifikasi(
+            `Kapasitas maksimal tercapai (${MAX_ANGGOTA} anggota). Hapus sebagian data terlebih dahulu.`,
+            'error'
+          );
+          return;
+        }
+
+        const inputNama = document.getElementById('inputNama');
+        const inputHari = document.getElementById('inputHari');
+
+        // Mendukung spasi pada nama peminjam di web (misal: "Siti Aminah")
+        const namaBersih = inputNama.value.trim().replace(/\s+/g, ' ');
+        const hari = parseInt(inputHari.value, 10);
+
+        if (!namaBersih) {
+          tampilkanNotifikasi('Nama peminjam wajib diisi.', 'peringatan');
+          inputNama.focus();
+          return;
+        }
+
+        if (!Number.isInteger(hari) || hari < 0) {
+          tampilkanNotifikasi('Lama keterlambatan tidak boleh kurang dari 0!', 'error');
+          inputHari.focus();
+          return;
+        }
+
+        const totalDenda = hitungTotalDenda(hari);
+        const kategoriSanksi = tentukanKategoriSanksi(hari);
+
+        const anggotaBaru = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          nama: namaBersih,
+          lamaTerlambat: hari,
+          totalDenda: totalDenda,
+          kategoriSanksi: kategoriSanksi
+        };
+
+        dataAnggota.push(anggotaBaru);
+        perbaruiBadgeKapasitas();
+
+        // Reset form
+        inputNama.value = '';
+        inputHari.value = '';
+        perbaruiPratinjauInput();
+        inputNama.focus();
+
+        tampilkanNotifikasi(
+          `Data peminjam "${namaBersih}" berhasil disimpan! Denda: ${formatRupiah(totalDenda)} — ${kategoriSanksi}.`,
+          'sukses'
+        );
+      } catch (err) {
+        tampilkanNotifikasi(`Terjadi kesalahan saat menyimpan data: ${err.message}`, 'error');
+      }
+    }
+
+    // =========================================================================
+    // 2. LOGIKA TAMPILKAN DATA DAN STATUS DENDA + HAPUS PER DATA
+    // =========================================================================
+
+    function buatTabelDataHTML(daftar, opsi = {}) {
+      const { tampilkanAksiHapus = false, nomorMulai = 1 } = opsi;
+
+      if (!daftar || daftar.length === 0) {
+        return `
+          <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
+            <p class="text-sm sm:text-base font-semibold text-slate-700">Belum ada data peminjam yang tersimpan.</p>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Silakan buka menu <strong>Input Data Peminjam</strong> untuk menambahkan data.</p>
+          </div>
+        `;
+      }
+
+      const barisHTML = daftar
+        .map((item, idx) => {
+          const badgeClass = kelasBadgeSanksi(item.kategoriSanksi);
+          const tombolHapus = tampilkanAksiHapus
+            ? `
+              <button
+                type="button"
+                onclick="hapusDataById('${escapeHTML(item.id)}')"
+                class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition cursor-pointer"
+                title="Hapus data ${escapeHTML(item.nama)}"
+              >
+                Hapus
+              </button>
+            `
+            : '';
+
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="px-4 py-3.5 text-xs sm:text-sm font-semibold text-slate-600 whitespace-nowrap">${nomorMulai + idx}</td>
+              <td class="px-4 py-3.5 text-sm font-semibold text-slate-900">${escapeHTML(item.nama)}</td>
+              <td class="px-4 py-3.5 text-sm text-slate-700 whitespace-nowrap">${item.lamaTerlambat} hari</td>
+              <td class="px-4 py-3.5 text-sm font-bold text-slate-900 whitespace-nowrap">${formatRupiah(item.totalDenda)}</td>
+              <td class="px-4 py-3.5 text-xs sm:text-sm">
+                <span class="inline-block px-2.5 py-1 rounded-full border text-xs font-medium ${badgeClass}">
+                  ${escapeHTML(item.kategoriSanksi)}
+                </span>
+              </td>
+              ${tampilkanAksiHapus ? `<td class="px-4 py-3.5 text-right whitespace-nowrap">${tombolHapus}</td>` : ''}
+            </tr>
+          `;
+        })
+        .join('');
+
+      return `
+        <div class="overflow-x-auto rounded-2xl border border-slate-200">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-slate-100/80 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-600">
+              <tr>
+                <th class="px-4 py-3">No</th>
+                <th class="px-4 py-3">Nama Peminjam</th>
+                <th class="px-4 py-3">Lama Terlambat</th>
+                <th class="px-4 py-3">Total Denda</th>
+                <th class="px-4 py-3">Kategori Sanksi</th>
+                ${tampilkanAksiHapus ? '<th class="px-4 py-3 text-right">Aksi</th>' : ''}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 bg-white">
+              ${barisHTML}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderDaftarData() {
+      const wadah = document.getElementById('kontenDaftarData');
+      const btnHapusSemua = document.getElementById('btnHapusSemua');
+
+      if (dataAnggota.length > 0) {
+        btnHapusSemua.classList.remove('hidden');
+      } else {
+        btnHapusSemua.classList.add('hidden');
+      }
+
+      wadah.innerHTML = buatTabelDataHTML(dataAnggota, { tampilkanAksiHapus: true });
+    }
+
+    function hapusDataById(idTarget) {
+      const target = dataAnggota.find((item) => item.id === idTarget);
+      if (!target) {
+        tampilkanNotifikasi('Data peminjam tidak ditemukan.', 'peringatan');
+        return;
+      }
+
+      dataAnggota = dataAnggota.filter((item) => item.id !== idTarget);
+      perbaruiBadgeKapasitas();
+      renderDaftarData();
+
+      if (menuAktif === 'sorting') {
+        renderSortingData(false);
+      } else if (menuAktif === 'searching') {
+        renderHasilCari(kataKunciCariTerakhir);
+      } else if (menuAktif === 'statistik') {
+        renderStatistik();
+      }
+
+      tampilkanNotifikasi(`Data peminjam "${target.nama}" telah dihapus.`, 'info');
+    }
+
+    function hapusSemuaData() {
+      if (dataAnggota.length === 0) return;
+      dataAnggota = [];
+      kataKunciCariTerakhir = '';
+      perbaruiBadgeKapasitas();
+      renderDaftarData();
+      tampilkanNotifikasi('Seluruh data peminjam telah dibersihkan.', 'info');
+    }
+
+    // =========================================================================
+    // 3. LOGIKA SORTING KETERLAMBATAN (TERLAMA KE TERSINGKAT / DESCENDING)
+    // =========================================================================
+
+    /**
+     * Mengurutkan dataAnggota secara descending berdasarkan lamaTerlambat
+     * (mereplikasi logika Bubble Sort Descending pada kode C++).
+     */
+    function urutkanDataDescending() {
+      if (dataAnggota.length === 0) {
+        renderSortingData(false);
+        tampilkanNotifikasi('Belum ada data peminjam untuk diurutkan.', 'peringatan');
+        return;
+      }
+
+      const n = dataAnggota.length;
+      for (let i = 0; i < n - 1; i++) {
+        for (let j = 0; j < n - i - 1; j++) {
+          if (dataAnggota[j].lamaTerlambat < dataAnggota[j + 1].lamaTerlambat) {
+            const temp = dataAnggota[j];
+            dataAnggota[j] = dataAnggota[j + 1];
+            dataAnggota[j + 1] = temp;
+          }
+        }
+      }
+
+      renderSortingData(true);
+      tampilkanNotifikasi('Data berhasil diurutkan dari keterlambatan terlama ke tersingkat.', 'sukses');
+    }
+
+    function renderSortingData(baruDiurutkan) {
+      const wadah = document.getElementById('kontenSortingData');
+      if (dataAnggota.length === 0) {
+        wadah.innerHTML = `
+          <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
+            <p class="text-sm sm:text-base font-semibold text-slate-700">Belum ada data peminjam untuk diurutkan.</p>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Tambahkan data peminjam terlebih dahulu pada Menu 1.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const labelStatus = baruDiurutkan
+        ? `<div class="mb-3 inline-flex items-center gap-2 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl">
+             Hasil Pengurutan Aktif (Terlama ke Tersingkat)
+           </div>`
+        : `<div class="mb-3 inline-flex items-center gap-2 text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl">
+             Klik tombol "Urutkan (Terlama &rarr; Tersingkat)" untuk menyusun ulang data
+           </div>`;
+
+      wadah.innerHTML = labelStatus + buatTabelDataHTML(dataAnggota, { tampilkanAksiHapus: false });
+    }
+
+    // =========================================================================
+    // 4. LOGIKA PENCARIAN DATA PEMINJAM (SEARCHING)
+    // =========================================================================
+
+    function handleCariPeminjam(event) {
+      event.preventDefault();
+      const inputCari = document.getElementById('inputCariNama');
+      const kataKunci = inputCari.value.trim().replace(/\s+/g, ' ');
+
+      if (!kataKunci) {
+        tampilkanNotifikasi('Masukkan nama peminjam yang ingin dicari.', 'peringatan');
+        inputCari.focus();
+        return;
+      }
+
+      kataKunciCariTerakhir = kataKunci;
+      renderHasilCari(kataKunci);
+    }
+
+    function resetPencarian() {
+      kataKunciCariTerakhir = '';
+      document.getElementById('inputCariNama').value = '';
+      renderHasilCari('');
+      tutupNotifikasi();
+    }
+
+    function renderHasilCari(kataKunci) {
+      const wadah = document.getElementById('kontenHasilCari');
+
+      if (dataAnggota.length === 0) {
+        wadah.innerHTML = `
+          <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
+            <p class="text-sm sm:text-base font-semibold text-slate-700">Belum ada data peminjam.</p>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Silakan input data peminjam terlebih dahulu.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (!kataKunci) {
+        wadah.innerHTML = `
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center text-xs sm:text-sm text-slate-600">
+            Masukkan nama peminjam pada kolom pencarian di atas untuk menampilkan hasil.
+          </div>
+        `;
+        return;
+      }
+
+      // Pencarian linear (case-insensitive & mendukung kecocokan nama lengkap atau sebagian kata)
+      const queryLower = kataKunci.toLowerCase();
+      const hasilCocok = [];
+      for (let i = 0; i < dataAnggota.length; i++) {
+        if (dataAnggota[i].nama.toLowerCase().includes(queryLower)) {
+          hasilCocok.push(dataAnggota[i]);
+        }
+      }
+
+      if (hasilCocok.length === 0) {
+        wadah.innerHTML = `
+          <div class="rounded-2xl border border-rose-200 bg-rose-50/70 p-6 text-center">
+            <p class="text-sm sm:text-base font-bold text-rose-800">Data peminjam dengan nama "${escapeHTML(kataKunci)}" tidak ditemukan.</p>
+            <p class="text-xs sm:text-sm text-rose-700 mt-1">Periksa kembali ejaan nama atau lihat seluruh data pada Menu 2.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const kartuHasil = hasilCocok
+        .map((item, idx) => {
+          const badgeClass = kelasBadgeSanksi(item.kategoriSanksi);
+          return `
+            <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
+                <div>
+                  <span class="text-xs font-semibold text-indigo-700 uppercase tracking-wide">Hasil Ditemukan #${idx + 1}</span>
+                  <h3 class="text-lg font-bold text-slate-900">${escapeHTML(item.nama)}</h3>
+                </div>
+                <span class="inline-block px-3 py-1 rounded-full border text-xs font-semibold ${badgeClass}">
+                  ${escapeHTML(item.kategoriSanksi)}
+                </span>
+              </div>
+              <dl class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+                <div class="bg-white rounded-xl border border-slate-200/80 p-3">
+                  <dt class="text-xs text-slate-500">Lama Keterlambatan</dt>
+                  <dd class="text-base font-bold text-slate-900 mt-0.5">${item.lamaTerlambat} hari</dd>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200/80 p-3">
+                  <dt class="text-xs text-slate-500">Total Denda</dt>
+                  <dd class="text-base font-bold text-slate-900 mt-0.5">${formatRupiah(item.totalDenda)}</dd>
+                </div>
+                <div class="bg-white rounded-xl border border-slate-200/80 p-3">
+                  <dt class="text-xs text-slate-500">Kategori Sanksi</dt>
+                  <dd class="text-sm font-semibold text-slate-800 mt-0.5">${escapeHTML(item.kategoriSanksi)}</dd>
+                </div>
+              </dl>
+            </div>
+          `;
+        })
+        .join('');
+
+      wadah.innerHTML = `<div class="space-y-4">${kartuHasil}</div>`;
+    }
+
+    // =========================================================================
+    // 5. LOGIKA ANALISIS STATISTIK PEMINJAMAN
+    // =========================================================================
+
+    function renderStatistik() {
+      const wadah = document.getElementById('kontenStatistik');
+
+      if (dataAnggota.length === 0) {
+        wadah.innerHTML = `
+          <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center">
+            <p class="text-sm sm:text-base font-semibold text-slate-700">Belum ada data peminjam untuk dianalisis.</p>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Tambahkan data peminjam terlebih dahulu pada Menu 1.</p>
+          </div>
+        `;
+        return;
+      }
+
+      let totalHari = 0;
+      let keseluruhanDenda = 0;
+      let terlama = dataAnggota[0].lamaTerlambat;
+      let tersingkat = dataAnggota[0].lamaTerlambat;
+
+      for (let i = 0; i < dataAnggota.length; i++) {
+        const hari = dataAnggota[i].lamaTerlambat;
+        totalHari += hari;
+        keseluruhanDenda += dataAnggota[i].totalDenda;
+
+        if (hari > terlama) {
+          terlama = hari;
+        }
+        if (hari < tersingkat) {
+          tersingkat = hari;
+        }
+      }
+
+      const rataRataHari = totalHari / dataAnggota.length;
+      const rataRataTampil = Number.isInteger(rataRataHari)
+        ? String(rataRataHari)
+        : rataRataHari.toFixed(2).replace('.', ',');
+
+      wadah.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Rata-rata Hari Keterlambatan</p>
+            <p class="text-2xl sm:text-3xl font-bold text-indigo-700 mt-2">${rataRataTampil} <span class="text-sm font-semibold text-slate-600">hari</span></p>
+            <p class="text-xs text-slate-500 mt-1">Dari ${dataAnggota.length} anggota tercatat</p>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Keterlambatan Terlama</p>
+            <p class="text-2xl sm:text-3xl font-bold text-rose-700 mt-2">${terlama} <span class="text-sm font-semibold text-slate-600">hari</span></p>
+            <p class="text-xs text-slate-500 mt-1">Nilai maksimum keterlambatan</p>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Keterlambatan Tersingkat</p>
+            <p class="text-2xl sm:text-3xl font-bold text-emerald-700 mt-2">${tersingkat} <span class="text-sm font-semibold text-slate-600">hari</span></p>
+            <p class="text-xs text-slate-500 mt-1">Nilai minimum keterlambatan</p>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Keseluruhan Denda</p>
+            <p class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">${formatRupiah(keseluruhanDenda)}</p>
+            <p class="text-xs text-slate-500 mt-1">Akumulasi seluruh denda anggota</p>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // INISIALISASI SAAT HALAMAN DIMUAT
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('inputHari').addEventListener('input', perbaruiPratinjauInput);
+      perbaruiPratinjauInput();
+      perbaruiBadgeKapasitas();
+      pindahMenu('input');
+    });
+  </script>
+</body>
+</html>
